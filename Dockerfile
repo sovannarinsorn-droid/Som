@@ -1,22 +1,25 @@
 FROM python:3.11-slim
 
-# ffmpeg is required for audio/video processing (whisper, edge-tts, video split/merge)
+# ffmpeg required for audio/video processing; build-essential for any C extensions
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ffmpeg git \
+    ffmpeg git build-essential \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
-# Some deps (openai-whisper, pyannote's setuptools-based build backends) need pkg_resources
-# at build time. Installing setuptools here isn't enough on its own because pip normally
-# builds each package in an isolated env — so we also disable build isolation below.
-RUN pip install --no-cache-dir --upgrade pip setuptools wheel
+# setuptools>=81 removed pkg_resources, which openai-whisper's legacy setup.py needs.
+# Pin it, and use --no-build-isolation so pip uses THIS setuptools instead of
+# silently downloading the latest one into a throwaway build env.
+RUN pip install --no-cache-dir --upgrade pip "setuptools<81" wheel
 
-# CPU-only torch build — much smaller than the default CUDA wheel, and Render has no GPU
+# CPU-only torch — smaller than the CUDA build, and Render has no GPU
 RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
 
+# Install whisper separately, BEFORE requirements.txt, with build isolation off
+RUN pip install --no-cache-dir --no-build-isolation openai-whisper==20231117
+
 COPY requirements.txt .
-RUN pip install --no-cache-dir --no-build-isolation -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
 COPY bot.py .
 
