@@ -1,0 +1,16 @@
+services:
+  - type: worker
+    name: khmer-dub-bot
+    env: docker
+    plan: standard
+    envVars:
+      - key: BOT_TOKEN
+        sync: false
+      - key: WHISPER_MODEL
+        value: base
+      - key: KH_VOICE_MALE
+        value: km-KH-PisethNeural
+      - key: KH_VOICE_FEMALE
+        value: km-KH-SreymomNeural
+      - key: HF_TOKEN
+        sync: false
